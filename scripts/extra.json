@@ -1,0 +1,28 @@
+{
+  "_aciklama": "Sitede olmayan ama profilde görünmesini istediğin içerik. Projeler sitedeki projelerin ÖNÜNE eklenir.",
+  "site_url": "https://suleymanfatihunal.com.tr",
+  "projects": [
+    {
+      "path": "xmix",
+      "meta": "2026 · Açık kaynak · MIT",
+      "title": "xMix",
+      "desc": "Ücretsiz projeksiyon / ikinci ekran yansıtma programı. Görsel, video, ses, PDF ve PowerPoint dosyalarını geçiş efektleriyle tek tıkla ikinci ekrana yansıtır.",
+      "tags": ["Python", "PySide6", "Qt 6", "Windows"],
+      "url": "https://github.com/suleymanfatihunal/xmix",
+      "highlight": true
+    },
+    {
+      "path": "suleymanfatihunal.com.tr",
+      "meta": "2026 · Kişisel web sitesi",
+      "title": "CV Web Sitesi",
+      "desc": "Sunucu terminali temalı, iki dilli kişisel CV ve portfolyo sitesi.",
+      "tags": ["HTML", "CSS", "JavaScript", "PHP"],
+      "url": "https://suleymanfatihunal.com.tr"
+    }
+  ],
+  "badges": [
+    ["Windows Server", "windows"], ["Active Directory", "microsoft"], ["Exchange / O365", "microsoftexchange"],
+    ["Linux", "linux"], ["Zabbix", "zabbix"], ["Fortinet", "fortinet"], ["HTML5", "html5"], ["CSS3", "css"],
+    ["JavaScript", "javascript"], ["React", "react"], ["PHP", "php"], ["MySQL", "mysql"], ["Python", "python"], ["C#", "dotnet"]
+  ]
+}

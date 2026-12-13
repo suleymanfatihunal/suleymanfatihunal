@@ -1,0 +1,50 @@
+name: Profili siteden güncelle
+
+on:
+  schedule:
+    - cron: "0 6 * * *"   # her gün 09:00 (Türkiye saati)
+  workflow_dispatch:        # Actions sekmesinden "Run workflow" ile elle çalıştırma
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/profil-guncelle.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profil-guncelle
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Bağımlılıkları kur
+        run: |
+          pip install beautifulsoup4 playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Siteyi indir
+        run: python scripts/fetch_site.py "$(python -c "import json;print(json.load(open('scripts/extra.json'))['site_url'])")" "$RUNNER_TEMP/site.html"
+
+      - name: README ve kartları üret
+        run: python scripts/build_profile.py "$RUNNER_TEMP/site.html"
+
+      - name: Değişiklik varsa kaydet
+        run: |
+          git add -A README.md assets
+          if git diff --cached --quiet; then
+            echo "Sitede değişiklik yok, profil aynı kaldı."
+            exit 0
+          fi
+          git config user.name "suleymanfatihunal"
+          git config user.email "132590100+suleymanfatihunal@users.noreply.github.com"
+          git commit -m "Profil siteden güncellendi"
+          git push
