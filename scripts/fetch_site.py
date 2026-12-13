@@ -15,9 +15,10 @@ with sync_playwright() as p:
     page = ctx.new_page()
     page.goto(url + "/", wait_until="domcontentloaded", timeout=60000)
     page.wait_for_selector("#about", timeout=60000)  # bot korumasını geçip asıl sayfaya ulaştık
-    res = ctx.request.get(url + "/index.php", timeout=60000)
-    raw = res.text()
-    if res.status != 200 or 'id="about"' not in raw:
+    # Ham HTML'i tarayıcının kendi ağ katmanıyla iste (sitenin sertifika zinciri eksik olduğu
+    # için Node tabanlı istekler hata veriyor, Chromium ise bunu kendisi tamamlıyor).
+    raw = page.evaluate("async () => { const r = await fetch('/index.php', {credentials: 'include'}); return r.ok ? await r.text() : ''; }")
+    if 'id="about"' not in raw:
         raw = page.content()  # yedek: tarayıcıdaki DOM
     browser.close()
 with open(out, "w", encoding="utf-8") as f:
