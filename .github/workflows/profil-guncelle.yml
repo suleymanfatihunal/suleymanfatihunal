@@ -39,7 +39,7 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Siteyi indir
-        run: python scripts/fetch_site.py "$(python -c "import json;print(json.load(open('scripts/extra.json'))['site_url'])")" "$RUNNER_TEMP/site.html"
+        run: python scripts/fetch_site.py "$(python -c "import json;print(json.load(open('scripts/ayarlar.json'))['site_url'])")" "$RUNNER_TEMP/site.html"
 
       - name: README ve kartları üret
         run: python scripts/build_profile.py "$RUNNER_TEMP/site.html"
