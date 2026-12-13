@@ -1,0 +1,10 @@
+{
+  "_aciklama": "Profil ayarları. Projeler, yetenekler ve diğer tüm içerik sitedeki yönetim panelinden gelir; burada sadece site adresi ve rozetler var.",
+  "site_url": "https://suleymanfatihunal.com.tr",
+  "badges": [
+    ["Windows Server", "windows"], ["Active Directory", "microsoft"], ["Exchange / O365", "microsoftexchange"], ["Linux", "linux"],
+    ["Zabbix", "zabbix"], ["Fortinet", "fortinet"], ["HTML5", "html5"], ["CSS3", "css"],
+    ["JavaScript", "javascript"], ["React", "react"], ["PHP", "php"], ["MySQL", "mysql"],
+    ["Python", "python"], ["C#", "dotnet"]
+  ]
+}
