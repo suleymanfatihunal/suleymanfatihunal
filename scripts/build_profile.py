@@ -412,7 +412,11 @@ def readme(d, extra):
     for f in os.listdir(ASSETS):
         if f.startswith("p-") and f.endswith(".svg"):
             os.remove(os.path.join(ASSETS, f))
-    projects = extra.get("projects", []) + d["projects"]
+    # Sitedeki bir proje extra.json'da da varsa (aynı bağlantı) profilde iki kez görünmesin
+    def norm(u):
+        return (u or "").strip().lower().rstrip("/").removeprefix("https://").removeprefix("http://").removeprefix("www.")
+    seen = {norm(p.get("url")) for p in extra.get("projects", []) if p.get("url")}
+    projects = extra.get("projects", []) + [p for p in d["projects"] if not p.get("url") or norm(p["url"]) not in seen]
     for i, p in enumerate(projects):
         fn = f"p-{i + 1:02d}-{slug(p['path'] or p['title'])[:30]}.svg"
         project_card(fn, p)
