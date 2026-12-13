@@ -64,7 +64,7 @@ def parse(page):
     d["available"] = txt(soup.select_one(".badge-available"))
     d["tagline"] = txt(soup.select_one(".tagline"))
     d["location"] = txt(soup.select_one(".meta-line"))
-    d["eyebrow"] = txt(soup.select_one(".eyebrow")) or "Merhaba, ben"
+    d["eyebrow"] = re.sub(r"^>_\s*", "", txt(soup.select_one(".eyebrow"))) or "Merhaba, ben"
     d["socials"] = [a["href"] for a in soup.select(".socials a[href]")]
     cv = soup.select_one('a[href$=".pdf"]')
     d["cv"] = cv["href"] if cv else ""
@@ -77,7 +77,8 @@ def parse(page):
         if kind == "p":
             skip = text.startswith("uptime")
         if not skip:
-            out.append((kind, text))
+            indent = kind != "p" and text[:1].isspace()
+            out.append((kind, ("  " if indent else "") + text.strip()))
     d["term"] = out
 
     about = need(soup.select_one("#about"), "Hakkımda bölümü")
@@ -252,6 +253,7 @@ def banner(d):
         yy += 14
         b += f'<path d="M52 {yy - 9}c0-5 4-8 8-8s8 3 8 8c0 6-8 13-8 13s-8-7-8-13z" fill="none" stroke="{ACC}" stroke-width="1.6"/><circle cx="60" cy="{yy - 9}" r="2.3" fill="{ACC}"/>'
         b += T(76, yy, e(d["location"]), size=13)
+    keyw = max((len(l.split(":", 1)[0].strip()) for k, l in term if k == "o" and ":" in l), default=0)
     tw = 404
     t = window(tw, th, "ssh suleyman@srv-sfu-01")
     y, delay = 62, 0.2
@@ -267,8 +269,8 @@ def banner(d):
             rest = rest.replace(" running", "").replace("aktif (çalışıyor)", f'<tspan fill="{ACC}">aktif (çalışıyor)</tspan>') if mark else e(rest)
             if ":" in rest and not mark:
                 k, v = rest.split(":", 1)
-                rest = f'<tspan fill="{DIM}">{k}:</tspan><tspan fill="{HEAD}">{v}</tspan>'
-            body = (sp + "  " if kind != "p" and sp else sp) + (f'<tspan fill="{col}">{mark}</tspan>' if mark else "") + rest
+                rest = f'<tspan fill="{DIM}">{e(k.strip().rjust(keyw))}:</tspan> <tspan fill="{HEAD}">{v.strip()}</tspan>'
+            body = sp + (f'<tspan fill="{col}">{mark}</tspan>' if mark else "") + rest
             step = 0.12
         t += f'<g class="fade" style="animation-delay:{delay:.2f}s">' + T(18, y, body, size=12.5, extra='xml:space="preserve"') + "</g>"
         delay += step
