@@ -42,6 +42,7 @@ root@srv-sfu-01:~$ apt list --installing
   <a href="https://suleymanfatihunal.com.tr"><img src="assets/p-02-suleymanfatihunal-com-tr.svg" width="49%" alt="CV Web Sitesi"></a>
   <a href="https://www.linkedin.com/posts/suleymanfatihunal_zabbix-70-entegrasyonu-activity-7244325853621317634-bHIl"><img src="assets/p-03-zabbix-7-0-custom-dashboards-t.svg" width="49%" alt="Zabbix 7.0 Özel Dashboard, Trigger ve Alert Konfigürasyonu"></a>
   <img src="assets/p-04-wds-image-deployment-for-1-000.svg" width="49%" alt="1000+ Bilgisayar için WDS İmaj Dağıtımı">
+  <a href="https://github.com/suleymanfatihunal/xmix"><img src="assets/p-05-xmix-projector-second-screen-p.svg" width="49%" alt="xMix: Projeksiyon ve İkinci Ekran Yansıtma Programı"></a>
 </p>
 
 <br>
