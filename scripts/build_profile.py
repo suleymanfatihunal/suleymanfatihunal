@@ -151,13 +151,16 @@ def parse(page):
         path = txt(bar[-1]) if bar else ""
         a = p.select_one(".card-title a[href]")
         title = txt(p.select_one(".card-title"))
+        url = a["href"] if a else ""
+        repo = re.match(r"https?://github\.com/[^/]+/([^/?#]+)", url)
         d["projects"].append({
-            "path": path.replace("/srv/", "") or slug(title),
+            "path": repo.group(1) if repo else path.replace("/srv/", "") or slug(title),
             "meta": txt(p.select_one(".card-meta")),
             "title": title,
             "desc": txt(p.select_one(".card-desc")),
             "tags": [txt(t) for t in p.select(".tags li")],
-            "url": a["href"] if a else "",
+            "url": url,
+            "open_source": bool(repo),
         })
 
     contact = soup.select_one("#contact")
@@ -224,8 +227,25 @@ def window(w, h, title):
     return s
 
 
+def fit_term(term, keyw, cols):
+    """Terminal penceresine sığmayan "Anahtar: değer" satırlarını alt satıra kaydırır."""
+    out = []
+    for kind, line in term:
+        lead = len(line) - len(line.lstrip())
+        if kind == "o" and ":" in line and lead + keyw + len(line.split(":", 1)[1]) + 1 > cols:
+            k, v = line.split(":", 1)
+            parts = wrap(v.strip(), cols - lead - keyw - 2, 3)
+            out.append((kind, f"{line[:lead]}{k.strip()}: {parts[0]}"))
+            out += [("o", " " * (lead + keyw + 2) + x) for x in parts[1:]]
+        else:
+            out.append((kind, line))
+    return out
+
+
 def banner(d):
     term = d["term"]
+    keyw = max((len(l.split(":", 1)[0].strip()) for k, l in term if k == "o" and ":" in l), default=0)
+    term = fit_term(term, keyw, int((404 - 36) // 7.6))
     th = max(332, 70 + sum(25 if k == "p" else 21 for k, _ in term) + 24)
     W, H = 1000, th + 68
     b = f'<rect width="{W}" height="{H}" rx="14" fill="{BG}"/>'
@@ -253,7 +273,6 @@ def banner(d):
         yy += 14
         b += f'<path d="M52 {yy - 9}c0-5 4-8 8-8s8 3 8 8c0 6-8 13-8 13s-8-7-8-13z" fill="none" stroke="{ACC}" stroke-width="1.6"/><circle cx="60" cy="{yy - 9}" r="2.3" fill="{ACC}"/>'
         b += T(76, yy, e(d["location"]), size=13)
-    keyw = max((len(l.split(":", 1)[0].strip()) for k, l in term if k == "o" and ":" in l), default=0)
     tw = 404
     t = window(tw, th, "ssh suleyman@srv-sfu-01")
     y, delay = 62, 0.2
@@ -309,7 +328,7 @@ def services(d):
 
 def project_card(name, p):
     w, h = 490, 230
-    hl = p.get("highlight")
+    hl = p["open_source"]
     s = f'<rect x=".5" y=".5" width="{w - 1}" height="{h - 1}" rx="12" fill="{CARD}" stroke="{ACC if hl else TEXT}" stroke-opacity="{.5 if hl else .14}"/>'
     path = p["path"] if len(p["path"]) <= 42 else p["path"][:41] + "…"
     s += T(22, 34, f'<tspan fill="{BLUE}">/srv/</tspan>{e(path)}', fill=ACC, size=13)
@@ -356,8 +375,8 @@ def skills(d):
 
 
 # ---------------------------------------------------------------- README
-def readme(d, extra):
-    site = extra["site_url"].rstrip("/")
+def readme(d, cfg):
+    site = cfg["site_url"].rstrip("/")
     sec = d["sections"]
     full = f'{d["name_first"]} {d["name_last"]}'.strip()
     linkedin = next((u for u in d["socials"] if "linkedin" in u), "")
@@ -378,13 +397,17 @@ def readme(d, extra):
         out.append(badge("CV", "indir", ACC, "readdotcv", cv, "CV indir"))
     out += ["</p>", "", "<br>", ""]
 
-    def h(key, file, default):
-        no, lab, cmd = sec.get(key, default)
-        header(file, no, lab, cmd)
-        return [f'<img src="assets/{file}" width="100%" alt="{e(no)} {e(lab)}">', ""]
+    # Bölüm başlıkları: ad ve komut sitedeki bölümden alınır, numara profildeki sıraya göre verilir
+    num = iter(range(1, 10))
 
-    # 01 Hakkımda
-    out += h("about", "h-hakkimda.svg", ("01", "Hakkımda", "cat /etc/motd"))
+    def h(key, file, label, cmd):
+        _, label, cmd = sec.get(key, ("", label, cmd))
+        no = f"{next(num):02d}"
+        header(file, no, label, cmd)
+        return [f'<img src="assets/{file}" width="100%" alt="{e(no)} {e(label)}">', ""]
+
+    # Hakkımda + kariyer günlüğü
+    out += h("about", "h-hakkimda.svg", "Hakkımda", "cat /etc/motd")
     for p in d["about"]:
         p = re.sub(r"<strong>(.*?)</strong>", r"**\1**", p)
         out += [re.sub(r"\s+", " ", BeautifulSoup(p, "html.parser").get_text()).strip(), ""]
@@ -399,38 +422,30 @@ def readme(d, extra):
             out += ["root@srv-sfu-01:~$ apt list --installing", "   ".join("+ " + l for l in d["learning"])]
         out += ["```", "", "<br>", ""]
 
-    # 02 Neler yapıyorum
+    # Neler yapıyorum
     if d["services"]:
-        header("h-servisler.svg", "02", "Neler yapıyorum", "systemctl status --all")
+        out += h("", "h-servisler.svg", "Neler yapıyorum", "systemctl status --all")
         services(d)
-        out += ['<img src="assets/h-servisler.svg" width="100%" alt="02 Neler yapıyorum">', "",
-                f'<img src="assets/servisler.svg" width="100%" alt="{e(", ".join(s["title"] for s in d["services"]))}">', "", "<br>", ""]
+        out += [f'<img src="assets/servisler.svg" width="100%" alt="{e(", ".join(s["title"] for s in d["services"]))}">', "", "<br>", ""]
 
-    # 03 Projeler
-    header("h-projeler.svg", "03", sec.get("projects", ("", "Proje ve Çalışmalar", ""))[1], sec.get("projects", ("", "", "ls -la /srv/projeler"))[2])
-    out += ['<img src="assets/h-projeler.svg" width="100%" alt="03 Proje ve Çalışmalar">', "", '<p align="center">']
+    # Projeler: sadece sitedeki projeler (panelde eklenen / silinen her şey profile aynen yansır)
+    out += h("projects", "h-projeler.svg", "Proje ve Çalışmalar", "ls -la /srv/projeler")
+    out += ['<p align="center">']
     for f in os.listdir(ASSETS):
         if f.startswith("p-") and f.endswith(".svg"):
             os.remove(os.path.join(ASSETS, f))
-    # Sitedeki bir proje extra.json'da da varsa (aynı bağlantı) profilde iki kez görünmesin
-    def norm(u):
-        return (u or "").strip().lower().rstrip("/").removeprefix("https://").removeprefix("http://").removeprefix("www.")
-    seen = {norm(p.get("url")) for p in extra.get("projects", []) if p.get("url")}
-    projects = extra.get("projects", []) + [p for p in d["projects"] if not p.get("url") or norm(p["url"]) not in seen]
-    for i, p in enumerate(projects):
+    for i, p in enumerate(d["projects"]):
         fn = f"p-{i + 1:02d}-{slug(p['path'] or p['title'])[:30]}.svg"
         project_card(fn, p)
         img = f'<img src="assets/{fn}" width="49%" alt="{e(p["title"])}">'
         out.append(f'  <a href="{p["url"]}">{img}</a>' if p.get("url") else f"  {img}")
     out += ["</p>", "", "<br>", ""]
 
-    # 04 Yetenekler
-    no, lab, cmd = sec.get("skills", ("", "Yetenekler", "systemctl list-units --type=service"))
-    header("h-yetenekler.svg", "04", lab, cmd)
+    # Yetenekler
+    out += h("skills", "h-yetenekler.svg", "Yetenekler", "systemctl list-units --type=service")
     skills(d)
-    out += ['<img src="assets/h-yetenekler.svg" width="100%" alt="04 Yetenekler">', "",
-            '<img src="assets/yetenekler.svg" width="100%" alt="Yetenekler">', "", '<p align="center">']
-    for label, logo in extra.get("badges", []):
+    out += ['<img src="assets/yetenekler.svg" width="100%" alt="Yetenekler">', "", '<p align="center">']
+    for label, logo in cfg.get("badges", []):
         out.append(f'  <img src="https://img.shields.io/badge/{quote(label.replace("-", "--").replace(" ", "_"))}-0b1222?style=flat-square&logo={logo}&logoColor=5eead4" alt="{e(label)}">')
     out += ["</p>", ""]
     if d["creds"] or d["languages"]:
@@ -447,10 +462,8 @@ def readme(d, extra):
         out += ["```", ""]
     out += ["<br>", ""]
 
-    # 05 İletişim
-    no, lab, cmd = sec.get("contact", ("", "İletişim", "ssh iletisim@srv-sfu-01"))
-    header("h-iletisim.svg", "05", lab, cmd)
-    out += ['<img src="assets/h-iletisim.svg" width="100%" alt="05 İletişim">', ""]
+    # İletişim
+    out += h("contact", "h-iletisim.svg", "İletişim", "ssh iletisim@srv-sfu-01")
     if d["contact_title"]:
         out += [f'**{d["contact_title"]}.** ' + d["contact_text"], ""]
     links = [f"[web sitem]({site}/#contact)"] + ([f"[LinkedIn]({linkedin})"] if linkedin else [])
@@ -465,15 +478,15 @@ def main():
         sys.exit("Kullanım: python scripts/build_profile.py site.html")
     with open(sys.argv[1], encoding="utf-8") as f:
         page = f.read()
-    with open(os.path.join(ROOT, "scripts", "extra.json"), encoding="utf-8") as f:
-        extra = json.load(f)
+    with open(os.path.join(ROOT, "scripts", "ayarlar.json"), encoding="utf-8") as f:
+        cfg = json.load(f)
     try:
         d = parse(page)
     except SiteError as err:
         sys.exit(f"HATA: {err}. Site yapısı değişmiş olabilir; profil güncellenmedi.")
     os.makedirs(ASSETS, exist_ok=True)
     banner(d)
-    readme(d, extra)
+    readme(d, cfg)
     print(f"Tamam: {len(d['services'])} servis, {len(d['projects'])} site projesi, {sum(len(g['items']) for g in d['skills'])} yetenek, {len(d['creds'])} sertifika")
 
 
