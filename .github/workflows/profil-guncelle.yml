@@ -1,8 +1,10 @@
 name: Profili siteden güncelle
 
 on:
+  repository_dispatch:      # sitenin yönetim panelinde her kayıtta site bu sinyali gönderir
+    types: [site-guncellendi]
   schedule:
-    - cron: "0 6 * * *"   # her gün 09:00 (Türkiye saati)
+    - cron: "0 6 * * *"   # yedek: her gün 09:00 (Türkiye saati)
   workflow_dispatch:        # Actions sekmesinden "Run workflow" ile elle çalıştırma
   push:
     branches: [main]
@@ -11,15 +13,20 @@ on:
 permissions:
   contents: write
 
+# Panelde art arda birkaç kayıt yapılırsa sadece en sonuncusu çalışır (öncekiler iptal edilir)
 concurrency:
   group: profil-guncelle
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   guncelle:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Paneldeki kayıtların bitmesini bekle
+        if: github.event_name == 'repository_dispatch'
+        run: sleep 45
+
       - uses: actions/checkout@v5
 
       - uses: actions/setup-python@v6
@@ -47,4 +54,5 @@ jobs:
           git config user.name "suleymanfatihunal"
           git config user.email "132590100+suleymanfatihunal@users.noreply.github.com"
           git commit -m "Profil siteden güncellendi"
+          git pull --rebase --quiet
           git push
