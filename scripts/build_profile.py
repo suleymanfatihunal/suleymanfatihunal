@@ -147,8 +147,8 @@ def parse(page):
 
     d["projects"] = []
     for p in soup.select("#projects .project-card"):
-        bar = p.select(".project-bar span")
-        path = txt(bar[-1]) if bar else ""
+        bar = p.select(".project-bar > span:not(.dots):not(.oss)")
+        path = txt(bar[0]) if bar else ""
         a = p.select_one(".card-title a[href]")
         title = txt(p.select_one(".card-title"))
         url = a["href"] if a else ""
@@ -160,7 +160,7 @@ def parse(page):
             "desc": txt(p.select_one(".card-desc")),
             "tags": [txt(t) for t in p.select(".tags li")],
             "url": url,
-            "open_source": bool(repo),
+            "open_source": p.select_one(".project-bar .oss") is not None,  # paneldeki "Açık kaynak" anahtarı
         })
 
     contact = soup.select_one("#contact")
